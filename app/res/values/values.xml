@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Đừng Loser</string>
+  <color name="icon_bg">#BFD8FA</color>
+  <color name="bg">#EDF3FD</color>
+  <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/bg</item><item name="android:colorAccent">#1C6BE0</item>
+    <item name="android:statusBarColor">@color/bg</item><item name="android:navigationBarColor">#FFFFFF</item>
+  </style>
+  <style name="Mini" parent="App">
+    <item name="android:windowIsTranslucent">true</item><item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:statusBarColor">@android:color/transparent</item><item name="android:backgroundDimEnabled">true</item>
+  </style>
+</resources>

@@ -1,0 +1,13 @@
+# Khóa ký app: tuyệt đối không đưa lên mạng
+khoa-ky/
+*.jks
+mat-khau.txt
+
+# Dữ liệu cá nhân xuất từ app
+sao-luu-*.json
+giao-dich-*.csv
+
+# Công cụ tải về và file tạm, tạo lại được
+tools/
+build/
+*.idsig
