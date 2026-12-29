@@ -8,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
-import android.speech.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
@@ -19,13 +18,12 @@ import org.json.*;
 
 public class MainActivity extends Activity {
     private static MainActivity front; // màn hình đang mở, chỉ đụng tới trên luồng chính
-    private static final String GOOGLE = "com.google.android.googlequicksearchbox";
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private final ExecutorService net = Executors.newFixedThreadPool(4);
     private WebView web;
     private boolean ready;
-    private String page, restore, saveText, voice;
-    private SpeechRecognizer ear;
+    private String page, restore, saveText;
+    private Ear ear;
 
     boolean mini() { return false; }
 
@@ -90,7 +88,6 @@ public class MainActivity extends Activity {
         web.onResume();
         js("onResumeApp()");
         if (restore != null) { js("onRestore(" + JSONObject.quote(restore) + ")"); restore = null; } // sau onResumeApp, nếu không sẽ bị dữ liệu cũ ghi đè
-        if (voice != null) { js("onVoice(" + JSONObject.quote(voice) + ")"); voice = null; }
         go();
         if (!mini()) BubbleService.sync(this);
         BubbleService.cover(true);
@@ -124,11 +121,6 @@ public class MainActivity extends Activity {
     private void start(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { toast("Máy không mở được mục này"); } }
 
     @Override protected void onActivityResult(int code, int result, Intent d) {
-        if (code == 4) { // giọng nói, gửi vào trang sau onResume
-            java.util.ArrayList<String> r = result == RESULT_OK && d != null ? d.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
-            if (r != null && !r.isEmpty()) voice = r.get(0);
-            return;
-        }
         if (result != RESULT_OK || d == null || d.getData() == null) return;
         try {
             if (code == 1 && saveText != null) {
@@ -221,29 +213,19 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Mở khung nghe có sẵn của điện thoại (thường là Google), chỉ nghe khi người dùng bấm mic. */
-        @JavascriptInterface public void listen() {
-            UI.post(() -> {
-                if (ear != null) { deaf(); toast("Đã tắt mic"); return; }
-                try {
-                    startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Ngài cần gì?"), 4);
-                } catch (ActivityNotFoundException | SecurityException e) { hear(); }
-            });
-        }
+        /** Chỉ nghe khi bấm nút mic. Bấm lần nữa để chốt câu. Rời app là tắt mic. */
+        @JavascriptInterface public void listen() { UI.post(() -> { if (ear != null) ear.finish(); else hear(); }); }
 
         @JavascriptInterface public void pickFile() {
             UI.post(() -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 2));
         }
 
         @JavascriptInterface public void widget(String j) {
-            String pic;
-            try { pic = new JSONObject(j).optString("pic"); } catch (JSONException e) { return; }
+            try { new JSONObject(j); } catch (JSONException e) { return; }
             Store.saveNews(app, j);
+            Widgets.reset(app);
             Widgets.update(app);
-            try { net.execute(() -> Widgets.loadPic(app, pic)); } catch (RejectedExecutionException e) { /* đang đóng app */ }
+            try { net.execute(() -> Widgets.loadPics(app)); } catch (RejectedExecutionException e) { /* đang đóng app */ }
         }
 
         @JavascriptInterface public void pin(boolean week) {
@@ -265,68 +247,26 @@ public class MainActivity extends Activity {
 
     private void deaf() {
         if (ear == null) return;
-        ear.destroy();
+        ear.stop();
         ear = null;
+        js("onHear('x','')");
     }
 
-    /** Máy không có khung nghe sẵn thì nghe thẳng trong app, qua dịch vụ nhận giọng nào đang có trên máy. */
     private void hear() {
-        ComponentName svc = null;
-        int best = 0;
-        for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0)) {
-            String p = r.serviceInfo.packageName;
-            int score = p.equals(GOOGLE) ? 3 : p.startsWith("com.google.") ? 2 : 1;
-            if (score > best) { best = score; svc = new ComponentName(p, r.serviceInfo.name); }
-        }
-        if (svc == null) { noVoice(); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
             return;
         }
-        deaf();
-        ear = SpeechRecognizer.createSpeechRecognizer(this, svc);
-        ear.setRecognitionListener(new RecognitionListener() {
-            @Override public void onReadyForSpeech(Bundle b) { toast("Tôi đang nghe, ngài nói đi"); }
-            @Override public void onResults(Bundle b) {
-                java.util.ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                deaf();
-                js("onVoice(" + JSONObject.quote(r == null || r.isEmpty() ? "" : r.get(0)) + ")");
-            }
-            @Override public void onError(int e) {
-                if (ear == null) return;
-                deaf();
-                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) js("onVoice('')");
-                else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) toast("Nhận giọng nói cần mạng. Ngài kiểm tra mạng rồi thử lại");
-                else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) toast("Bộ nhận giọng nói của máy chưa được cấp quyền mic");
-                else if (e == 12 || e == 13) toast("Bộ nhận giọng nói của máy chưa có tiếng Việt");
-                else toast("Bộ nhận giọng nói của máy báo lỗi " + e);
-            }
-            @Override public void onBeginningOfSpeech() { }
-            @Override public void onRmsChanged(float v) { }
-            @Override public void onBufferReceived(byte[] b) { }
-            @Override public void onEndOfSpeech() { }
-            @Override public void onPartialResults(Bundle b) { }
-            @Override public void onEvent(int t, Bundle b) { }
+        ear = new Ear(getApplicationContext(), (kind, text) -> {
+            if (kind.equals("d") || kind.equals("e")) ear = null;
+            js("onHear(" + JSONObject.quote(kind) + "," + JSONObject.quote(text) + ")");
         });
-        ear.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN"));
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
         if (code != 5) return;
-        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) UI.postDelayed(() -> { if (front == this) hear(); }, 300);
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) UI.postDelayed(() -> { if (front == this && ear == null) hear(); }, 300);
         else toast("Chưa có quyền mic. Bật ở Cài đặt máy, Ứng dụng, Đừng Loser, Quyền");
-    }
-
-    /** Không có dịch vụ nghe nào: chỉ đúng chỗ bật hoặc cài ứng dụng Google. */
-    private void noVoice() {
-        boolean has;
-        try { getPackageManager().getApplicationInfo(GOOGLE, 0); has = true; } catch (PackageManager.NameNotFoundException e) { has = false; }
-        Intent i = has ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + GOOGLE)) : new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + GOOGLE));
-        new AlertDialog.Builder(this).setTitle("Máy chưa nghe được giọng nói")
-                .setMessage(has ? "Ứng dụng Google có trên máy nhưng đang bị tắt. Mở ra và bấm Bật, rồi thử lại." : "Cần ứng dụng Google của chính Google để nhận tiếng Việt. Cài xong thì thử lại. Hoặc chạm ô nhập rồi dùng mic trên bàn phím.")
-                .setPositiveButton(has ? "Mở để bật" : "Mở CH Play", (d, w) -> start(i)).setNegativeButton("Để sau", null).show();
     }
 
     private void pick(Intent i, int code) { try { startActivityForResult(i, code); } catch (ActivityNotFoundException e) { toast("Máy không có trình chọn file"); } }

@@ -38,4 +38,13 @@ foreach ($p in @(@('build-tools;36.0.0', 'build-tools'), @('platforms;android-36
     $sum = if ($a.checksum.'#text') { $a.checksum.'#text' } else { $a.checksum }
     Expand-To (Get-Checked ($base + $a.url) $a.url 'SHA1' $sum) $p[1]
 }
+# Bộ nghe tiếng Việt: sherpa-onnx và model zipformer (đều giấy phép Apache 2.0), cùng thư viện Kotlin mà nó cần
+$vk = Join-Path $tools 'sherpa'; New-Item -ItemType Directory -Force "$vk\model" | Out-Null
+$gh = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+Copy-Item (Get-Checked ($gh + 'v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar') 'sherpa-2.0.4.aar' 'SHA256' '0A8A733AEEC4DA28F0A22375606EE1C7D8B9C7125BABD707A9A0D4E3A3975087') "$vk\sherpa.aar"
+$kt = 'https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.20/kotlin-stdlib-2.1.20.jar'
+Copy-Item (Get-Checked $kt 'kotlin-stdlib-2.1.20.jar' 'SHA1' ([string](Invoke-RestMethod "$kt.sha1")).Trim().Substring(0, 40)) "$vk\kotlin.jar"
+$mz = Get-Checked ($gh + 'asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2') 'sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2' 'SHA256' '48D0FDC9B3515EB9B00C4DFEC2883207EE5EBE5C95B1959E7AFCE87FC3391938'
+& "$env:SystemRoot\System32\tar.exe" -xjf $mz -C $dl; if ($LASTEXITCODE -ne 0) { throw 'Khong giai nen duoc bo nghe' }
+foreach ($p in @(@('encoder-epoch-12-avg-8.int8.onnx', 'encoder.onnx'), @('decoder-epoch-12-avg-8.onnx', 'decoder.onnx'), @('joiner-epoch-12-avg-8.int8.onnx', 'joiner.onnx'), @('tokens.txt', 'tokens.txt'))) { Copy-Item "$dl\sherpa-onnx-zipformer-vi-int8-2025-04-20\$($p[0])" "$vk\model\$($p[1])" }
 Get-ChildItem $tools | Select-Object -ExpandProperty Name

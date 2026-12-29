@@ -11,15 +11,11 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-  <!-- Mic chỉ bật khi bấm nút mic, và chỉ xin quyền khi máy không có khung nghe sẵn -->
+  <!-- Mic chỉ bật khi bấm nút mic. Giọng nói xử lý ngay trên máy -->
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-  <queries>
-    <intent><action android:name="android.speech.RecognitionService"/></intent>
-    <package android:name="com.google.android.googlequicksearchbox"/>
-  </queries>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
-      android:allowBackup="false" android:usesCleartextTraffic="false">
+      android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
         android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale">
