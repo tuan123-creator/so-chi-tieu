@@ -48,6 +48,24 @@ final class News {
         try { return read(c.getInputStream(), FEED_MAX); } finally { c.disconnect(); }
     }
 
+    /** Gửi một câu hỏi tới Gemini. Trả về mã HTTP, xuống dòng, rồi nội dung. */
+    static String gemini(String key, String body) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/interactions").openConnection();
+        try {
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(40000);
+            c.setInstanceFollowRedirects(false); // không để key đi theo sang địa chỉ khác
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("x-goog-api-key", key);
+            try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+            int code = c.getResponseCode();
+            InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+            return code + "\n" + (in == null ? "" : new String(read(in, 1 << 20), StandardCharsets.UTF_8));
+        } finally { c.disconnect(); }
+    }
+
     /** Đọc trang bài viết tới khi gặp thẻ ảnh đại diện thì dừng, để đỡ tốn dữ liệu mạng. */
     static String image(String url) throws IOException {
         HttpURLConnection c = open(url);

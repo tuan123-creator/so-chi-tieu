@@ -4,7 +4,7 @@ App chạy riêng trên điện thoại, dữ liệu nằm trong máy. Không c�
 
 ## Cài lần đầu
 
-1. Chép `Dung-Loser-1.4.apk` sang điện thoại (cáp USB, Drive hoặc Zalo gửi cho chính mình) rồi bấm vào file.
+1. Chép `Dung-Loser-1.6.apk` sang điện thoại (cáp USB, Drive hoặc Zalo gửi cho chính mình) rồi bấm vào file.
 2. Android hỏi "cài ứng dụng không rõ nguồn gốc" thì cho phép. Play Protect có thể cảnh báo vì app không ở trên cửa hàng.
 3. Mở app, vào **Ví, quỹ > Cài đặt và sao lưu**:
    - Nhập tên chủ tài khoản, bấm từng dòng số dư để nhập rồi bấm **Lưu số dư**.

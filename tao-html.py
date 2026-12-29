@@ -37,6 +37,9 @@ cut(":{load:()=>localStorage.getItem('state')||''", "push(t+' | '+x)}};", r""":(
   saveFile:(n,t,x)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Đã tải về '+n)},
   pickFile:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>i.files[0]?.text().then(onRestore);i.click()},
   listen:()=>{const K=window.SpeechRecognition||window.webkitSpeechRecognition;if(!K)return toast('Trình duyệt này không nghe được giọng nói');const k=new K();k.lang='vi-VN';let ok=0;k.onresult=e=>{ok=1;onVoice(e.results[0][0].transcript)};k.onerror=()=>{ok=1;toast('Không nghe được. Kiểm tra quyền mic của trình duyệt')};k.onend=()=>{if(!ok)onVoice('')};k.start();toast('Tôi đang nghe...')},
+  setKey:k=>{try{k?localStorage.setItem('gemini',k):localStorage.removeItem('gemini')}catch(e){}},
+  hasKey:()=>{try{return!!localStorage.getItem('gemini')}catch(e){return false}},
+  ai:(b,r)=>fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('gemini')},body:b}).then(async x=>x.status+'\n'+await x.text()).catch(()=>null).then(t=>onAi(r,t)),
   notify:tell}})();
 /* Mở hai tab cùng lúc: tab đang xem luôn đọc lại dữ liệu mới nhất */
 document.addEventListener('visibilitychange',()=>document.hidden?onPauseApp():onResumeApp());""")
