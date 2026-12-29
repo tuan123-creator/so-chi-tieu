@@ -4,10 +4,10 @@ App chạy riêng trên điện thoại, dữ liệu nằm trong máy. Không c�
 
 ## Cài lần đầu
 
-1. Chép `Dung-Loser-1.0.apk` sang điện thoại (cáp USB, Drive hoặc Zalo gửi cho chính mình) rồi bấm vào file.
+1. Chép `Dung-Loser-1.4.apk` sang điện thoại (cáp USB, Drive hoặc Zalo gửi cho chính mình) rồi bấm vào file.
 2. Android hỏi "cài ứng dụng không rõ nguồn gốc" thì cho phép. Play Protect có thể cảnh báo vì app không ở trên cửa hàng.
 3. Mở app, vào **Ví, quỹ > Cài đặt và sao lưu**:
-   - Nhập tên chủ tài khoản và số dư hiện tại.
+   - Nhập tên chủ tài khoản, bấm từng dòng số dư để nhập rồi bấm **Lưu số dư**.
    - Bật lần lượt 5 quyền trong mục **Quyền trên điện thoại**.
 4. Nếu Android báo "Cài đặt bị hạn chế" khi bật đọc thông báo hoặc icon nổi: vào **Cài đặt điện thoại > Ứng dụng > Đừng Loser**, bấm dấu ba chấm ở góc trên, chọn **Cho phép cài đặt bị hạn chế**, rồi bật lại.
 5. Máy Xiaomi, Oppo, Vivo, Realme: bật thêm **Tự khởi chạy** cho app, nếu không máy có thể chặn nhắc hẹn.
@@ -40,3 +40,7 @@ Dữ liệu chỉ có trong máy: **mất máy hoặc gỡ app là mất hết**
 ## Giữ kỹ thư mục `khoa-ky`
 
 Đây là khóa ký của app. Mất nó thì không cập nhật đè lên bản đang cài được, phải gỡ ra cài lại. Chép một bản sang chỗ khác và không gửi cho ai.
+
+## Bản mở bằng trình duyệt
+
+Tải `Dung-Loser.html` rồi mở bằng Chrome, không cần cài. Dữ liệu nằm trong trình duyệt đó, hãy sao lưu đều. Bản này không đọc tin ngân hàng, không rung và không có widget; nhắc hẹn chỉ hiện khi trang đang mở; nhiều báo chặn trình duyệt nên thiếu tin. Sửa app xong thì chạy `python tao-html.py` để tạo lại file.

@@ -9,9 +9,13 @@ import org.json.*;
 final class Report {
     static final class Tx {
         String bank, date, time, desc;
-        long amount;
+        long amount, balance = -1;
+        String w; // ví của ngân hàng tự thêm
         boolean in, own;
-        String key() { return (bank.equals("Timo") ? "nh2" : "nh") + "|" + (in ? "in" : "out") + "|" + amount + "|" + date + "|" + time; }
+        String key() {
+            if (w != null) return w + "|" + (in ? "in" : "out") + "|" + amount + "|" + (balance >= 0 ? "sd" + balance : date + "|" + time);
+            return (bank.equals("Timo") ? "nh2" : "nh") + "|" + (in ? "in" : "out") + "|" + amount + "|" + date + "|" + time;
+        }
     }
 
     static String plain(String s) {
@@ -48,6 +52,32 @@ final class Report {
         return null;
     }
 
+    private static final Pattern GD = Pattern.compile("([+-])\\s*(?:VND)?\\s*(\\d{1,3}(?:[.,]\\d{3})+)");
+    private static final Pattern SD = Pattern.compile("(?:\\bSD|\\bSO DU)[A-Z ]{0,20}:?\\s*(?:VND)?\\s*(\\d{1,3}(?:[.,]\\d{3})+|0(?![\\d.,]))");
+    private static final Pattern ND = Pattern.compile("\\b(?:ND|NOI DUNG|MO TA)\\s*:\\s*");
+
+    /** Cùng quy tắc với parseAny trong bank-parser.js: tìm số có dấu + hoặc -, và số dư nếu có. Giờ lấy theo lúc nhận tin. */
+    static Tx any(String raw, long ts, String owner) {
+        String text = Normalizer.normalize(raw, Normalizer.Form.NFC).replaceAll("\\s+", " ").trim(), p = plain(text);
+        if (Pattern.compile("\\bOTP\\b|MA XAC (THUC|NHAN)").matcher(p).find()) return null;
+        Matcher m = GD.matcher(p);
+        if (!m.find()) return null;
+        Tx t = new Tx();
+        t.in = m.group(1).equals("+");
+        t.amount = Long.parseLong(m.group(2).replaceAll("\\D", ""));
+        if (t.amount <= 0) return null;
+        Matcher b = SD.matcher(p);
+        if (b.find()) t.balance = Long.parseLong(b.group(1).replaceAll("\\D", ""));
+        Matcher d = ND.matcher(p);
+        t.desc = d.find() ? text.substring(Math.min(d.end(), text.length())).replaceAll("\\.$", "") : "";
+        String[] at = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(ts)).split(" ");
+        t.date = at[0];
+        t.time = at[1];
+        String o = plain(owner).trim();
+        t.own = !o.isEmpty() && plain(t.desc).contains(o);
+        return t;
+    }
+
     static String two(String s) { return s.length() == 1 ? "0" + s : s; }
 
     static String money(long n) { return String.format(Locale.US, "%,d", n).replace(',', '.') + " đ"; }
@@ -81,7 +111,13 @@ final class Report {
         for (int i = 0; i < inbox.length(); i++) {
             JSONObject x = inbox.optJSONObject(i);
             if (x == null || !x.optBoolean("ok")) continue;
-            Tx t = parse(x.optString("raw"), s.optString("owner"), s.optJSONArray("bp"));
+            String src = x.optString("src");
+            JSONObject srcs = s.optJSONObject("srcs");
+            Tx t = src.isEmpty() ? parse(x.optString("raw"), s.optString("owner"), s.optJSONArray("bp")) : any(x.optString("raw"), x.optLong("ts"), s.optString("owner"));
+            if (t != null && !src.isEmpty()) {
+                t.w = srcs == null ? "" : srcs.optString(src);
+                if (t.w.isEmpty()) continue;
+            }
             if (t == null || !day.equals(t.date) || !seen.add(t.key()) || t.own) continue;
             if (t.in) { income += t.amount; continue; }
             out.add(new String[]{t.time, "❓ Chưa rõ", "" + t.amount, t.desc});

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Đừng Loser</string>
+  <string name="w_week_t">Dải tuần</string><string name="w_week_d">Lịch cả tuần, người nợ ngài và tin mới</string>
+  <string name="w_cols_t">Hai cột</string><string name="w_cols_d">Lịch bên trái, người nợ và tin bên phải</string>
   <color name="icon_bg">#BFD8FA</color>
   <color name="bg">#EDF3FD</color>
   <style name="App" parent="android:Theme.Material.Light.NoActionBar">

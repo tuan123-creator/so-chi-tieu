@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:initialLayout="@layout/w_week" android:previewImage="@drawable/pre_week" android:description="@string/w_week_d" android:minWidth="250dp" android:minHeight="250dp" android:minResizeWidth="150dp" android:minResizeHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="5" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" android:updatePeriodMillis="0"/>

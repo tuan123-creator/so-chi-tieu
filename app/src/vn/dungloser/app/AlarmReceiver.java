@@ -12,7 +12,9 @@ public class AlarmReceiver extends BroadcastReceiver {
             c.getSystemService(NotificationManager.class).cancel("hen", id);
             MainActivity.refresh();
         }
+        if (a.equals("test")) { Alarms.testNow(c); return; }
         Alarms.run(c);
+        Widgets.update(c);
         if (a.equals(Intent.ACTION_BOOT_COMPLETED) || a.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) BubbleService.sync(c);
     }
 }

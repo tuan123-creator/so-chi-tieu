@@ -1,6 +1,6 @@
 ﻿# Đóng gói và ký APK. Mỗi lần sửa app: tăng $code và $name rồi chạy lại file này.
 $ErrorActionPreference = 'Stop'
-$code = 1; $name = '1.0'
+$code = 5; $name = '1.4'
 $r = $PSScriptRoot; $app = "$r\app"; $out = "$r\build"; $key = "$r\khoa-ky"
 $bt = "$r\tools\build-tools"; $jdk = "$r\tools\jdk"; $android = "$r\tools\platform\android.jar"
 $env:JAVA_HOME = $jdk; $env:PATH = "$jdk\bin;$env:PATH"

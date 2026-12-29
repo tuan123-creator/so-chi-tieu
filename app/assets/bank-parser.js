@@ -45,4 +45,17 @@ function parseBank(raw, ownerName = '', patterns = BANK_PATTERNS) {
   return null;
 }
 
-if (typeof module !== 'undefined') module.exports = { parseBank, BANK_PATTERNS };
+// Ngân hàng tự thêm: chưa biết mẫu câu nên chỉ tìm số tiền có dấu + hoặc -, và số dư nếu có. Giờ lấy theo lúc nhận tin.
+function parseAny(raw, ts, ownerName = '') {
+  const text = raw.normalize('NFC').replace(/\s+/g, ' ').trim(), p = plain(text);
+  if (/\bOTP\b|MA XAC (THUC|NHAN)/.test(p)) return null;
+  const m = p.match(/([+-])\s*(?:VND)?\s*(\d{1,3}(?:[.,]\d{3})+)/), amount = m && toInt(m[2]);
+  if (!amount) return null;
+  const b = p.match(/(?:\bSD|\bSO DU)[A-Z ]{0,20}:?\s*(?:VND)?\s*(\d{1,3}(?:[.,]\d{3})+|0(?![\d.,]))/), n = p.match(/\b(?:ND|NOI DUNG|MO TA)\s*:\s*/);
+  const d = new Date(ts), z = x => String(x).padStart(2, '0'), desc = n ? text.slice(n.index + n[0].length).replace(/\.$/, '') : '', owner = plain(ownerName).trim();
+  return { direction: m[1] === '+' ? 'in' : 'out', amount, balance: b ? Number(b[1].replace(/\D/g, '')) : null,
+    date: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, time: `${z(d.getHours())}:${z(d.getMinutes())}`, desc,
+    ownTransfer: !!owner && plain(desc).includes(owner), payee: null };
+}
+
+if (typeof module !== 'undefined') module.exports = { parseBank, parseAny, BANK_PATTERNS };

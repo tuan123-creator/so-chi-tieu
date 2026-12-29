@@ -62,6 +62,11 @@ final class Store {
 
     static JSONArray schedule(Context c) { return array(read(c, "schedule.json")); }
 
+    /** Tin mới nhất và ngày Tết sắp tới, trang web tính sẵn cho widget. */
+    static JSONObject news(Context c) { try { return new JSONObject(read(c, "widget.json")); } catch (JSONException e) { return new JSONObject(); } }
+
+    static void saveNews(Context c, String j) { write(c, "widget.json", j); }
+
     static JSONArray inbox(Context c) { return array(read(c, "inbox.json")); }
 
     static synchronized String take(Context c) {
